@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => ({
     env: {
       DB: bindings.d1({ name: 'tripdeck', ...(mode !== 'production' && { id: LOCAL_DB_ID }) }),
       PHOTOS: bindings.r2({ name: 'tripdeck-photos' }),
+      // The real password is a Cloudflare secret. This one only works on your own computer and in tests.
+      CREATE_PASSWORD: mode === 'production' ? bindings.secret() : bindings.text('tripdeck'),
+      CREATE_LIMIT: bindings.rateLimit({ namespace: '4201', simple: { limit: 10, period: 60 } }),
     },
     exports: {
       Room: exports.durableObject({ storage: 'sqlite' }),

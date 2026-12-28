@@ -6,6 +6,7 @@ The spec is `tripdeck-claude-handoff.md`. Build one slice at a time, then stop a
 ## Commands
 - `npm run dev`: app on local D1, R2 and Durable Objects. `--host` is on, so phones on the same Wi-Fi can join.
 - `npm run verify`: types, unit tests, build, then real browsers. Must pass before a slice is done. Screenshots land in `screenshots/`.
+- `npm run deploy`: upgrades the live database and puts the app online. Needs `cf auth login`. See `scripts/deploy.mjs` for the first run.
 
 ## Layout
 - `src/worker/`: routes (`index.ts`), who may do what (`access.ts`), what each person sees (`deck.ts`), files (`media.ts`), live room (`room.ts`)

@@ -53,7 +53,15 @@ try {
   await laptop.goto(BASE);
   await shot(laptop, 'home-desktop');
   await laptop.getByLabel('Name your trip').fill('Lisbon, summer 2026');
-  await laptop.getByRole('button', { name: 'Create trip' }).click();
+  await laptop.getByLabel('Password').fill('wrong');
+  const createTrip = laptop.getByRole('button', { name: 'Create trip' });
+  await createTrip.click();
+  await laptop.getByText('That password is not right.').waitFor();
+  assert.equal((await fetch(`${BASE}/api/trips`, { method: 'POST', body: '{"title":"x"}' })).status, 403);
+  problems.length = 0; // the browser logs the refused request
+  await laptop.getByLabel('Password').fill('tripdeck');
+  await createTrip.click();
+  step('starting a trip needs the password');
   const files = readdirSync('test/fixtures').filter((f) => !f.startsWith('13')).map(fixture);
   await uploadTo(laptop, laptop.locator('.drop input'), files);
   await laptop.getByTestId('summary').waitFor({ timeout: 90_000 });
@@ -322,6 +330,10 @@ try {
   const oldInvite = { invite: new URL(invite).hash.slice(8), name: 'X' };
   assert.equal((await fetch(`${BASE}/api/trips/${slug}/join`, { method: 'POST', body: JSON.stringify(oldInvite) })).status, 403);
   step('removing a person and replacing the family link both cut access');
+
+  const guess = () => fetch(`${BASE}/api/trips`, { method: 'POST', body: '{"title":"x","password":"guess"}' }).then((r) => r.status);
+  assert.ok((await Promise.all(Array.from({ length: 25 }, guess))).includes(429), 'password guessing is not limited');
+  step('password guessing is rate limited');
 
   // 15. A junk file is reported, and deleting the trip removes the stored files.
   await phone.locator('.drop input').setInputFiles({ name: 'notes.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nope') });

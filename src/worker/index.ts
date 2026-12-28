@@ -106,8 +106,15 @@ async function change(
   }
 }
 
+/** Only people with the site password can start trips, so strangers cannot fill the storage. */
 async function createTrip(request: Request, env: Env): Promise<Response> {
-  const title = text((await readJson(request)).title, 120);
+  const { success } = await env.CREATE_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'local' });
+  if (!success) throw new HttpError(429, 'Too many tries. Wait a minute, then try again.');
+  const body = await readJson(request);
+  // Comparing hashes keeps response time from hinting at the password. A missing secret locks everyone out.
+  if (!env.CREATE_PASSWORD || (await sha256(text(body.password, 200))) !== (await sha256(env.CREATE_PASSWORD)))
+    throw new HttpError(403, 'That password is not right.');
+  const title = text(body.title, 120);
   if (!title) throw new HttpError(400, 'Give the trip a name.');
   const slug = nanoid(16);
   const editKey = nanoid(24);

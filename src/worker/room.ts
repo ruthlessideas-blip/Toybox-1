@@ -6,6 +6,8 @@ import { REACTIONS, type ClientMessage, type ImportItem, type RoomState, type Se
 export interface Env {
   DB: D1Database;
   PHOTOS: R2Bucket;
+  CREATE_PASSWORD: string;
+  CREATE_LIMIT: RateLimit;
 }
 
 type Role = 'presenter' | 'viewer';

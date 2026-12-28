@@ -5,6 +5,10 @@
 - Slice 1.5 (owner's request, ahead of the interviewer): videos, dated days with a name and note, hand-written
   moments, moving and adding files to a chosen day, and family members who add their own photos by QR code.
 
+## Going live: ready, not deployed yet
+- Starting a trip needs the site password (Cloudflare secret `CREATE_PASSWORD`; `tripdeck` in local dev).
+- Waiting on the owner to turn on R2 in the Cloudflare dashboard and approve the `cf` sign-in. Then `npm run deploy`.
+
 ## Known limits
 - Test files are generated. No real iPhone photo or clip has been through it, and only Chromium was tested.
 - Safari cannot encode WebP, so iPhone uploads are stored as JPEG under 250 KB.
@@ -14,7 +18,6 @@
 - Android clips store UTC only; local time is estimated from GPS or the uploading device.
 - Keys live in the browser. An owner who loses the browser and the remote QR code cannot edit the trip. A family
   member who switches phones joins again as a new person.
-- Anyone who finds the site can create trips. Decide on a limit or a password before deploying (Slice 4).
 
 ## Decisions beyond the handoff
 - Day numbers come from real dates, so a day without photos still counts.
@@ -25,4 +28,4 @@
 ## Next
 - Slice 2: interviewer, audience cut
 - Slice 3: three themes, animated map
-- Slice 4: wake lock, preloading, bookmarks, deploy
+- Slice 4: wake lock, preloading, bookmarks

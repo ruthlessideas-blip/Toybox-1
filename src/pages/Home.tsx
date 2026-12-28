@@ -4,6 +4,7 @@ import { myTrips, rememberTrip, type MyTrip } from '../lib/my-trips';
 
 export function Home() {
   const [title, setTitle] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const trips = myTrips();
@@ -13,7 +14,7 @@ export function Home() {
     setBusy(true);
     setError('');
     try {
-      const trip = await api<MyTrip>('/api/trips', { method: 'POST', json: { title } });
+      const trip = await api<MyTrip>('/api/trips', { method: 'POST', json: { title, password } });
       rememberTrip({ ...trip, role: 'owner' });
       location.href = `/t/${trip.slug}`;
     } catch (e) {
@@ -44,6 +45,19 @@ export function Home() {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
+        <label htmlFor="password" className="font-semibold">
+          Password
+        </label>
+        <input
+          id="password"
+          type="password"
+          className="field text-lg"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <p className="text-muted">Only for starting a trip. Family join with your link and never need it.</p>
         <button className="btn btn-primary justify-self-start" disabled={busy}>
           {busy ? 'Creating…' : 'Create trip'}
         </button>
