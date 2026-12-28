@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+
+/* Airmail: pale blue paper, navy ink, and the red/blue envelope edge as the one signature. */
+@theme {
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #eaf1f8;
+  --color-ink: #14213d;
+  --color-navy: #14213d;
+  --color-muted: #4a5875;
+  --color-line: #bccbdc;
+  --color-red: #bb1c33;
+  --color-blue: #1f52b5;
+  --color-cue: #ffd85c;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); }
+  h1, h2 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 3px; }
+  .bg-navy :focus-visible, .viewer :focus-visible { outline-color: var(--color-cue); }
+}
+
+@layer components {
+  .brand { font-weight: 800; color: var(--color-red); }
+  .envelope {
+    border: 10px solid;
+    border-image: repeating-linear-gradient(
+      -45deg, var(--color-red) 0 14px, #fff 14px 28px, var(--color-blue) 28px 42px, #fff 42px 56px
+    ) 10;
+    background: #fff;
+  }
+  .drop:hover, .drop.is-over { background: #f5f9fe; }
+  .drop:has(:focus-visible) { outline: 3px solid var(--color-blue); outline-offset: 3px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0.5rem 1.1rem; border-radius: 0.3rem;
+    font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-primary { background: var(--color-ink); color: #fff; }
+  .btn-primary:hover:enabled, a.btn-primary:hover { background: var(--color-blue); }
+  .btn-light { background: #fff; color: var(--color-ink); }
+  .btn-outline { border: 2px solid rgb(255 255 255 / 0.6); color: #fff; }
+  .btn-quiet { padding-inline: 0; text-decoration: underline; text-underline-offset: 4px; }
+
+  .field {
+    width: 100%; padding: 0.6rem 0.75rem; border: 1.5px solid #7487a3; border-radius: 0.3rem;
+    background: #fff; font-size: max(1rem, 16px); font-weight: 400; /* 16px stops iOS zooming in on focus */
+  }
+  .field::placeholder { color: #66748f; }
+  .cue-field { background: #fff7d9; }
+
+  .photo-delete {
+    position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem;
+    font-size: 1.5rem; line-height: 1; color: #fff; text-shadow: 0 0 5px #000, 0 0 2px #000; cursor: pointer;
+  }
+
+  .qr { background: #fff; }
+  .qr svg { display: block; width: 100%; height: auto; }
+
+  .cue { background: var(--color-cue); color: var(--color-ink); padding: 0.9rem 1rem; border-radius: 0.3rem; }
+  .join summary { list-style: none; }
+  .join summary::-webkit-details-marker { display: none; }
+  .join-sheet {
+    position: fixed; inset: 3.75rem 0 7.5rem; z-index: 20; display: grid; place-content: center;
+    justify-items: center; gap: 0.75rem; background: #fff; font-weight: 700;
+  }
+  .join:not([open]) .when-open, .join[open] .when-closed { display: none; }
+  .join[open] summary { position: relative; z-index: 21; background: var(--color-ink); }
+
+  .viewer { position: relative; display: grid; height: 100dvh; grid-template-rows: auto 1fr auto; overflow: hidden; background: #000; color: #fff; }
+  .viewer-backdrop { position: absolute; inset: -5%; width: 110%; height: 110%; max-width: none; object-fit: cover; filter: blur(32px) brightness(0.45); }
+  .viewer-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; animation: fade 0.25s ease-out; }
+  .viewer-top, .viewer-caption { position: relative; z-index: 1; text-shadow: 0 1px 6px rgb(0 0 0 / 0.7); }
+  .viewer-top {
+    display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 2rem;
+    font-weight: 600; background: linear-gradient(rgb(0 0 0 / 0.6), transparent);
+  }
+  .viewer-caption {
+    grid-row: 3; display: grid; gap: 1.1rem; padding: 4.5rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.72) 45%);
+  }
+  .viewer-caption .qr { text-shadow: none; }
+  @media (width >= 64rem) {
+    .viewer-caption { grid-template-columns: 1fr auto; align-items: end; padding: 3rem 3rem 2.5rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.65)); }
+    .viewer-top { padding: 1.5rem 3rem 3rem; font-size: 1.25rem; }
+  }
+  .react {
+    min-height: 3.5rem; border-radius: 0.3rem; background: rgb(255 255 255 / 0.16); font-size: 1.75rem;
+    cursor: pointer; touch-action: manipulation; user-select: none;
+  }
+  .react:active { background: rgb(255 255 255 / 0.4); }
+  .float-up { position: absolute; bottom: 14%; font-size: 3.25rem; animation: float-up 2.6s ease-out forwards; }
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes float-up {
+  0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  12% { transform: translateY(-6vh) scale(1.1); opacity: 1; }
+  100% { transform: translateY(-62vh) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-photo { animation: none; }
+  .float-up { animation-name: fade-out; }
+}
+@keyframes fade-out { to { opacity: 0; } }

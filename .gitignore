@@ -1,2 +1,7 @@
 node_modules/
+dist/
+.cloudflare/
+.test-state/
+screenshots/
 .env
+.dev.vars*
