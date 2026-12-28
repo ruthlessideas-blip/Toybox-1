@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
     entrypoint: 'src/worker/index.ts',
     assets: {
       notFoundHandling: 'single-page-application',
-      runWorkerFirst: ['/api/*', '/img/*'],
+      runWorkerFirst: ['/api/*', '/img/*', '/video/*'],
     },
     env: {
       DB: bindings.d1({ name: 'tripdeck', ...(mode !== 'production' && { id: LOCAL_DB_ID }) }),

@@ -14,7 +14,7 @@ export function Home() {
     setError('');
     try {
       const trip = await api<MyTrip>('/api/trips', { method: 'POST', json: { title } });
-      rememberTrip(trip);
+      rememberTrip({ ...trip, role: 'owner' });
       location.href = `/t/${trip.slug}`;
     } catch (e) {
       setError((e as Error).message);

@@ -1,11 +1,6 @@
 import exifr from 'exifr';
 import ExifReader from 'exifreader';
-
-export interface CaptureInfo {
-  takenAt: string | null;
-  lat: number | null;
-  lng: number | null;
-}
+import type { CaptureInfo } from '../../shared/types';
 
 /** Detects HEIC by content: phones often send it with a missing or wrong extension. */
 export function isHeic(bytes: ArrayBuffer): boolean {

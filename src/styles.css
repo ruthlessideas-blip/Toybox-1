@@ -51,9 +51,18 @@
   .field::placeholder { color: #66748f; }
   .cue-field { background: #fff7d9; }
 
-  .photo-delete {
-    position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem;
-    font-size: 1.5rem; line-height: 1; color: #fff; text-shadow: 0 0 5px #000, 0 0 2px #000; cursor: pointer;
+  .btn-line { border: 2px solid var(--color-ink); background: #fff; }
+  .btn-line:hover { background: #f5f9fe; }
+  .file-button:has(:focus-visible) { outline: 3px solid var(--color-blue); outline-offset: 3px; }
+  .bg-navy .btn-quiet { color: #fff; }
+  .day-link { border: 2px solid var(--color-line); background: #fff; }
+  .move {
+    min-height: 2.75rem; padding: 0 0.5rem; border: 1.5px solid #7487a3; border-radius: 0.3rem;
+    background: #fff; width: 5.5rem; font-size: 1rem;
+  }
+  .status-bar {
+    position: fixed; inset: auto 0 0; z-index: 40; background: var(--color-ink); color: #fff;
+    padding: 1rem 1.25rem max(1rem, env(safe-area-inset-bottom));
   }
 
   .qr { background: #fff; }
@@ -86,6 +95,24 @@
     .viewer-caption { grid-template-columns: 1fr auto; align-items: end; padding: 3rem 3rem 2.5rem; background: linear-gradient(transparent, rgb(0 0 0 / 0.65)); }
     .viewer-top { padding: 1.5rem 3rem 3rem; font-size: 1.25rem; }
   }
+  /* Day and written cards: an airmail edge on the left of the words. */
+  .viewer-card {
+    position: relative; z-index: 1; align-self: center; display: grid; justify-items: start; gap: 0.6rem;
+    margin-inline: 1.25rem; padding: 0.5rem 0 0.5rem 1.6rem; max-height: 100%; overflow-y: auto; animation: fade 0.25s ease-out;
+    background: repeating-linear-gradient(
+      -45deg, var(--color-red) 0 14px, #fff 14px 28px, var(--color-blue) 28px 42px, #fff 42px 56px
+    ) left / 10px 100% no-repeat;
+  }
+  .day-number { font-size: 5.5rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; }
+  .card-date { font-size: 1.4rem; font-weight: 600; }
+  .card-title { font-size: 2.2rem; line-height: 1.05; font-weight: 800; }
+  .is-big .viewer-card { margin-inline: 3rem; padding-left: 3rem; gap: 1rem; }
+  .is-big .day-number { font-size: 13rem; }
+  .is-big .card-date { font-size: 2.5rem; }
+  .is-big .card-title { font-size: 4.5rem; }
+  .video-button { position: absolute; z-index: 5; top: 3.75rem; right: 1.25rem; background: #fff; color: var(--color-ink); }
+  .is-big .video-button { top: 5rem; right: 3rem; }
+
   .react {
     min-height: 3.5rem; border-radius: 0.3rem; background: rgb(255 255 255 / 0.16); font-size: 1.75rem;
     cursor: pointer; touch-action: manipulation; user-select: none;

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClientMessage, Deck, PublicStop, Reaction, RoomState, ServerMessage } from '../../shared/types';
 
+export type LivePlayback = RoomState['playback'] & { receivedAt: number };
+type LiveRoom = RoomState & { playback: LivePlayback };
+
 export interface FloatingReaction {
   id: number;
   emoji: Reaction;
@@ -9,11 +12,12 @@ export interface FloatingReaction {
 
 const HEARTBEAT_MS = 20_000;
 const FLOAT_MS = 2600;
+const REFRESH_MS = 700;
 
 /** Live connection to a trip's room. Reconnects by itself and always resyncs to the server's slide. */
-export function useRoom<S extends PublicStop>(slug: string, loadDeck: () => Promise<Deck<S>>, presenterKey?: string) {
-  const [deck, setDeck] = useState<Deck<S> | null>(null);
-  const [room, setRoom] = useState<RoomState | null>(null);
+export function useRoom<D extends Deck<PublicStop>>(slug: string, loadDeck: () => Promise<D>, presenterKey?: string) {
+  const [deck, setDeck] = useState<D | null>(null);
+  const [room, setRoom] = useState<LiveRoom | null>(null);
   const [viewers, setViewers] = useState(0);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +32,7 @@ export function useRoom<S extends PublicStop>(slug: string, loadDeck: () => Prom
     let nextId = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let awaitingPong = false;
+    let refresh: ReturnType<typeof setTimeout> | undefined;
 
     const refreshDeck = () =>
       load.current().then(
@@ -38,6 +43,14 @@ export function useRoom<S extends PublicStop>(slug: string, loadDeck: () => Prom
         },
         (e: Error) => !stopped && setError(e.message),
       );
+
+    // A family upload changes the trip once per file; refresh at most every REFRESH_MS.
+    const refreshSoon = () => {
+      refresh ??= setTimeout(() => {
+        refresh = undefined;
+        void refreshDeck();
+      }, REFRESH_MS);
+    };
 
     const connect = () => {
       clearTimeout(retry);
@@ -56,10 +69,11 @@ export function useRoom<S extends PublicStop>(slug: string, loadDeck: () => Prom
         if (event.data === 'pong') return;
         const message = JSON.parse(event.data) as ServerMessage;
         if (message.type === 'state') {
-          setRoom(message.state);
+          const playback = { ...message.state.playback, receivedAt: performance.now() };
+          setRoom({ ...message.state, playback });
           setViewers(message.viewers);
         } else if (message.type === 'deck-changed') {
-          void refreshDeck();
+          refreshSoon();
         } else {
           setRoom((r) => r && { ...r, reactionCounts: message.counts });
           const reaction = { id: nextId++, emoji: message.emoji, x: 12 + Math.random() * 76 };
@@ -103,6 +117,7 @@ export function useRoom<S extends PublicStop>(slug: string, loadDeck: () => Prom
     return () => {
       stopped = true;
       clearTimeout(retry);
+      clearTimeout(refresh);
       clearInterval(heartbeat);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('online', wake);
@@ -116,4 +131,10 @@ export function useRoom<S extends PublicStop>(slug: string, loadDeck: () => Prom
   }, []);
 
   return { deck, room, viewers, connected, error, floating, send };
+}
+
+/** Finds the live slide by id, because a deck loaded a moment ago may be numbered differently. */
+export function currentIndex(slides: { id: string }[], room: RoomState | null): number {
+  const found = slides.findIndex((s) => s.id === room?.currentSlideId);
+  return found >= 0 ? found : Math.min(room?.currentSlideIndex ?? 0, Math.max(0, slides.length - 1));
 }

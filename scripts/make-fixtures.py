@@ -1,9 +1,9 @@
-"""Regenerates test/fixtures. Needs: pip install pillow pillow-heif piexif numpy
+"""Regenerates test/fixtures. Needs: ffmpeg, and pip install pillow pillow-heif piexif
 
 The pictures are drawn, not photographed, but the containers and EXIF are real. "ios26" files get
 the oversized ftyp box that newer iPhones write, which is what makes exifr miss their metadata.
 """
-import io, math, struct
+import io, math, struct, subprocess, tempfile
 from pathlib import Path
 import piexif, pillow_heif
 from PIL import Image, ImageDraw, ImageFilter
@@ -82,6 +82,23 @@ SHOTS = [
     ("10-texted-stripped.jpg", DUSK, PINE, None, None),
 ]
 
+def video(name, seed, sky, land, size, codec, tags):
+    """A slow pan with a quiet tone, tagged the way phones tag their clips."""
+    w, h = size
+    with tempfile.TemporaryDirectory() as tmp:
+        still = Path(tmp) / "still.png"
+        scene(seed, sky, land, (w + 240, h)).save(still)
+        meta = [arg for key, value in tags.items() for arg in ("-metadata", f"{key}={value}")]
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", still,
+            "-f", "lavfi", "-i", "sine=frequency=330", "-t", "4", "-vf", f"crop={w}:{h}:x='60*t':y=0", *codec,
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k", 
+            # Android stores its location in the "©xyz" atom, which ffmpeg only writes in this mode.
+            *(["-movflags", "use_metadata_tags"] if name.endswith("mov") else ["-f", "mov"]), *meta, OUT / name], check=True)
+
+def apple(when, gps):
+    return {"com.apple.quicktime.creationdate": when,
+            "com.apple.quicktime.location.ISO6709": f"{gps[0]:+08.4f}{gps[1]:+09.4f}+010.000/"}
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for i, (name, sky, land, when, gps) in enumerate(SHOTS):
@@ -97,3 +114,10 @@ if __name__ == "__main__":
             (OUT / name).write_bytes(data)
         else:
             img.save(OUT / name, quality=80, **({"exif": meta} if meta else {}))
+    video("11-belem-dinner-iphone.mov", 5, DUSK, SEA, (1920, 1080), ["-c:v", "libx264", "-crf", "20"],
+          apple("2026-07-14T20:25:00+0100", BELEM))
+    # HEVC: the default on iPhones, and not decodable in many desktop browsers.
+    video("12-sintra-iphone-hevc.mov", 8, NOON, PINE, (1280, 720), ["-c:v", "libx265", "-tag:v", "hvc1", "-x265-params", "log-level=error"],
+          apple("2026-07-15T09:10:00+0100", SINTRA))
+    video("13-android.mp4", 9, NIGHT, TILE, (640, 360), ["-c:v", "libx264"],
+          {"creation_time": "2026-07-16T21:00:00Z", "location": "+35.6800+139.7700/"})

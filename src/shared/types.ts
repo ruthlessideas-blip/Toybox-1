@@ -1,72 +1,89 @@
 export const REACTIONS = ['❤️', '😂', '🤯'] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
-export interface Photo {
+export const MAX_VIDEO_BYTES = 95_000_000; // Cloudflare refuses request bodies over 100 MB on the free plan
+export const MAX_IMPORT_FILES = 500;
+
+export interface Media {
   id: string;
-  caption: string;
+  kind: 'photo' | 'video';
+  hasPoster: boolean; // videos only: a still image exists at /img/:id
   takenAt: string | null; // local wall-clock time from the camera, e.g. 2026-07-14T19:22:00
+  addedBy: string | null; // family member's name, null for the owner
 }
 
 /** What anyone with the room link may see. Never add presenter-only fields here. */
 export interface PublicStop {
   id: string;
-  dayNumber: number | null;
   title: string;
   locationName: string;
   storyText: string;
-  photos: Photo[];
+  startsAt: string | null;
+  photos: Media[];
 }
 
+/** What people who can edit the trip see. `mine` means this person may change it. */
 export interface Stop extends PublicStop {
-  lat: number | null;
-  lng: number | null;
-  presenterCue: string;
+  presenterCue: string; // always empty for family members
+  mine: boolean;
+  photos: (Media & { mine: boolean })[];
+}
+
+export interface Day<S extends PublicStop = PublicStop> {
+  date: string | null; // null holds photos that could not be dated
+  number: number | null;
+  title: string;
+  note: string;
+  stops: S[];
 }
 
 export interface Deck<S extends PublicStop = PublicStop> {
   slug: string;
   title: string;
-  stops: S[];
+  days: Day<S>[];
 }
 
-export interface StopPlan {
+export type Role = 'owner' | 'member';
+
+export interface Member {
   id: string;
-  dayNumber: number | null;
+  name: string;
+  count: number;
+}
+
+export interface Trip extends Deck<Stop> {
+  role: Role;
+  memberName: string | null;
+  inviteKey: string | null; // owner only
+  members: Member[]; // owner only
+}
+
+export interface CaptureInfo {
+  takenAt: string | null;
   lat: number | null;
   lng: number | null;
 }
 
+export type ImportItem = CaptureInfo & { id: string };
+
+/** Where new files go: sorted automatically, onto a chosen day, or into a chosen moment. */
+export type ImportTarget = { date?: string; stopId?: string };
+
 export interface RoomState {
+  currentSlideId: string | null;
   currentSlideIndex: number;
   themeId: string;
   audienceCut: string;
   reactionCounts: Record<Reaction, number>;
+  playback: { playing: boolean; position: number }; // seconds into the current video, at send time
 }
 
-export type ClientMessage = { type: 'goto'; index: number } | { type: 'react'; emoji: Reaction };
+export type ClientMessage =
+  | { type: 'goto'; id: string }
+  | { type: 'playback'; playing: boolean; restart: boolean }
+  | { type: 'react'; emoji: Reaction };
 
 export type ServerMessage =
   | { type: 'state'; state: RoomState; viewers: number }
   | { type: 'reaction'; emoji: Reaction; counts: RoomState['reactionCounts'] }
   | { type: 'deck-changed' };
-
-export interface Slide<S extends PublicStop = PublicStop> {
-  photo: Photo;
-  stop: S;
-  heading: string;
-}
-
-/** "Day 2 · Stop 1" until the stop gets a real title. */
-export function stopHeading(stops: PublicStop[], stop: PublicStop): string {
-  if (stop.title) return stop.title;
-  if (stop.dayNumber === null) return 'Unsorted photos';
-  const sameDay = stops.filter((s) => s.dayNumber === stop.dayNumber);
-  return `Day ${stop.dayNumber} · Stop ${sameDay.indexOf(stop) + 1}`;
-}
-
-/** One slide per photo, in story order. */
-export function buildSlides<S extends PublicStop>(stops: S[]): Slide<S>[] {
-  return stops.flatMap((stop) =>
-    stop.photos.map((photo) => ({ photo, stop, heading: stopHeading(stops, stop) })),
-  );
-}

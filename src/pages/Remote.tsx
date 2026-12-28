@@ -1,23 +1,25 @@
 import { useRef, type PointerEvent } from 'react';
 import { api } from '../lib/api';
 import { FloatingReactions, QrCode } from '../modules/live-room/parts';
-import { useRoom } from '../modules/live-room/useRoom';
+import { SlideVideo } from '../modules/live-room/SlideVideo';
+import { currentIndex, useRoom } from '../modules/live-room/useRoom';
 import { useSlideKeys } from '../modules/live-room/useSlideKeys';
-import { buildSlides, REACTIONS, type Deck, type Stop } from '../shared/types';
+import { buildSlides, dateLabel, dayName, isVideo, slideHeading } from '../shared/slides';
+import { REACTIONS, type Trip } from '../shared/types';
 import { Message } from './Message';
 
 const SWIPE_PX = 50;
 
 export function Remote({ slug, editKey }: { slug: string; editKey: string }) {
-  const { deck, room, viewers, connected, error, floating, send } = useRoom<Stop>(
+  const { deck, room, viewers, connected, error, floating, send } = useRoom(
     slug,
-    () => api<Deck<Stop>>(`/api/trips/${slug}`, { slug }),
+    () => api<Trip>(`/api/trips/${slug}`, { slug }),
     editKey,
   );
-  const slides = deck ? buildSlides(deck.stops) : [];
-  const index = Math.min(room?.currentSlideIndex ?? 0, Math.max(0, slides.length - 1));
+  const slides = deck ? buildSlides(deck) : [];
+  const index = currentIndex(slides, room);
   const go = (to: number) => {
-    if (to >= 0 && to < slides.length) send({ type: 'goto', index: to });
+    if (slides[to]) send({ type: 'goto', id: slides[to].id });
   };
   useSlideKeys((delta) => go(index + delta));
 
@@ -34,10 +36,13 @@ export function Remote({ slug, editKey }: { slug: string; editKey: string }) {
   };
 
   if (!deck && error) return <Message title="The remote did not open">{error}</Message>;
+  if (deck?.role === 'member') return <Message title="Only the trip owner can present">You can still add photos and follow along.</Message>;
   if (!deck || !room) return <p className="p-6">Connecting…</p>;
   const slide = slides[index];
-  if (!slide) return <Message title="No photos yet">Add photos to this trip, then come back to present.</Message>;
+  if (!slide) return <Message title="Nothing to show yet">Add photos to this trip, then come back to present.</Message>;
   const next = slides[index + 1];
+  const { day } = slide;
+  const cue = slide.kind === 'day' ? day.note : slide.stop.presenterCue;
 
   return (
     <main className="mx-auto grid h-dvh max-w-2xl grid-rows-[auto_1fr_auto] bg-navy text-white" data-testid="remote">
@@ -48,19 +53,34 @@ export function Remote({ slug, editKey }: { slug: string; editKey: string }) {
       </header>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-4">
-        <div className="shrink-0 touch-pan-y select-none" {...swipe}>
-          <img
-            src={`/img/${slide.photo.id}`}
-            alt={slide.heading}
-            draggable={false}
-            className="h-[30dvh] w-full rounded-sm bg-black object-contain"
-          />
+        <div data-testid="swipe" className="h-[30dvh] shrink-0 touch-pan-y overflow-hidden rounded-sm bg-black select-none" {...swipe}>
+          {slide.kind !== 'media' ? (
+            <div className="grid h-full place-content-center gap-1 border-2 border-white/25 bg-navy p-4 text-center">
+              <p className="text-3xl font-extrabold">{slide.kind === 'day' ? dayName(day) : 'Written moment'}</p>
+              {day.date && <p>{dateLabel(day.date, 'long')}</p>}
+            </div>
+          ) : isVideo(slide.media) ? (
+            <SlideVideo key={slide.id} media={slide.media} playback={room.playback} sound={null} className="h-full w-full object-contain" />
+          ) : (
+            <img src={`/img/${slide.media.id}`} alt={slideHeading(slide)} draggable={false} className="h-full w-full object-contain" />
+          )}
         </div>
-        <h1 className="text-2xl leading-tight font-bold">{slide.heading}</h1>
-        <section className="cue" aria-label="Private cue">
-          <p className="text-sm font-semibold">Only you see this</p>
+        {slide.kind === 'media' && isVideo(slide.media) && (
+          <div className="grid grid-cols-2 gap-3">
+            <button className="btn btn-outline" onClick={() => send({ type: 'playback', playing: !room.playback.playing, restart: false })}>
+              {room.playback.playing ? 'Pause video' : 'Play video'}
+            </button>
+            <button className="btn btn-outline" onClick={() => send({ type: 'playback', playing: true, restart: true })}>Start over</button>
+          </div>
+        )}
+        <div>
+          {slide.kind !== 'day' && day.date && <p className="text-white/85">{dayName(day)} · {dateLabel(day.date)}</p>}
+          <h1 className="text-2xl leading-tight font-bold">{slideHeading(slide)}</h1>
+        </div>
+        <section className="cue" aria-label={slide.kind === 'day' ? 'Day note' : 'Private cue'}>
+          <p className="text-sm font-semibold">{slide.kind === 'day' ? 'On everyone\u2019s screen' : 'Only you see this'}</p>
           <p data-testid="cue" className="text-2xl leading-snug font-semibold text-balance whitespace-pre-line">
-            {slide.stop.presenterCue || 'No cue for this stop.'}
+            {cue || (slide.kind === 'day' ? 'No note for this day.' : 'No cue for this moment.')}
           </p>
         </section>
         <div className="mt-auto flex items-center justify-between gap-3">
@@ -82,9 +102,9 @@ export function Remote({ slug, editKey }: { slug: string; editKey: string }) {
       <nav className="grid grid-cols-[1fr_2fr] gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" aria-label="Slides">
         <button className="btn btn-outline h-20 text-lg" disabled={index === 0} onClick={() => go(index - 1)}>Back</button>
         <button className="btn btn-light h-20 min-w-0 flex-col gap-0 text-xl" disabled={!next} onClick={() => go(index + 1)}>
-          {next ? 'Next' : 'Last photo'}
-          {next && next.stop !== slide.stop && (
-            <span className="w-full truncate text-sm font-normal">{next.heading}</span>
+          {next ? 'Next' : 'Last slide'}
+          {next && slideHeading(next) !== slideHeading(slide) && (
+            <span className="w-full truncate text-sm font-normal">{slideHeading(next)}</span>
           )}
         </button>
       </nav>
